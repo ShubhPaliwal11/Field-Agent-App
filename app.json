@@ -34,8 +34,14 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Field Visits uses the camera to photograph the shop front.",
-          "photosPermission": "Field Visits lets you attach a shop photo from your gallery."
+          "cameraPermission": "Field Visits uses the camera to photograph the shop front as proof of the visit.",
+          "photosPermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Field Visits records where each shop photo is taken, to verify the visit."
         }
       ]
     ],

@@ -1,33 +1,20 @@
 import * as ImagePicker from 'expo-image-picker';
 
-export type PhotoResult =
-  | { kind: 'picked'; uri: string }
-  | { kind: 'canceled' }
-  | { kind: 'error'; message: string };
+import type { PhotoCapture } from '../domain/proof';
 
+// Camera only, no gallery: a gallery photo could be old or taken somewhere else.
 // Half quality keeps uploads small on a weak connection; a shop front doesn't need more.
-const OPTIONS: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.5 };
+const OPTIONS: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.5, allowsEditing: false };
 
-export async function takeShopPhoto(): Promise<PhotoResult> {
+export async function takeShopPhoto(): Promise<PhotoCapture> {
   const permission = await ImagePicker.requestCameraPermissionsAsync();
   if (!permission.granted) {
-    return { kind: 'error', message: 'Camera not allowed. Turn on camera access in settings, or use the gallery.' };
+    return { kind: 'error', message: 'Camera access is needed for the shop photo. Allow it for this app in settings.' };
   }
   try {
-    return toResult(await ImagePicker.launchCameraAsync(OPTIONS));
+    const result = await ImagePicker.launchCameraAsync(OPTIONS);
+    return result.canceled ? { kind: 'canceled' } : { kind: 'picked', uri: result.assets[0].uri };
   } catch {
-    return { kind: 'error', message: 'No camera available. Choose a photo from the gallery instead.' };
+    return { kind: 'error', message: "Couldn't open the camera." };
   }
-}
-
-export async function pickShopPhoto(): Promise<PhotoResult> {
-  try {
-    return toResult(await ImagePicker.launchImageLibraryAsync(OPTIONS));
-  } catch {
-    return { kind: 'error', message: "Couldn't open the gallery." };
-  }
-}
-
-function toResult(result: ImagePicker.ImagePickerResult): PhotoResult {
-  return result.canceled ? { kind: 'canceled' } : { kind: 'picked', uri: result.assets[0].uri };
 }

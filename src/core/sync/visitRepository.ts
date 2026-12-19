@@ -1,3 +1,4 @@
+import { proofProblem } from '../domain/proof';
 import { validateDraft, type Visit, type VisitDraft, type VisitView } from '../domain/visit';
 import type { VisitStore } from '../storage/visitStore';
 import { retryDelayMs } from './backoff';
@@ -101,15 +102,15 @@ export class VisitRepository {
    * rejects and nothing is shown as saved, so the form can keep the input.
    */
   async logVisit(draft: VisitDraft): Promise<Visit> {
-    const problem = validateDraft(draft);
+    // Checked here as well as in the form: the photo may have aged since it was
+    // taken, and the record must not depend on the screen getting it right.
+    const problem = validateDraft(draft) ?? proofProblem(draft.proof, this.now());
     if (problem) throw new Error(problem);
+    const proof = draft.proof!;
 
     const id = this.deps.newId();
-    let photoUri: string | null = null;
-    if (draft.photoUri) {
-      // Photo first: a saved record must never point at a file that is gone.
-      photoUri = this.deps.keepPhoto ? await this.deps.keepPhoto(draft.photoUri, id) : draft.photoUri;
-    }
+    // Photo first: a saved record must never point at a file that is gone.
+    const photoUri = this.deps.keepPhoto ? await this.deps.keepPhoto(proof.photoUri, id) : proof.photoUri;
 
     const visit: Visit = {
       id,
@@ -117,6 +118,8 @@ export class VisitRepository {
       outcome: draft.outcome!,
       note: draft.note.trim(),
       photoUri,
+      photoTakenAt: proof.photoTakenAt,
+      location: { ...proof.location },
       createdAt: new Date(this.now()).toISOString(),
       syncedAt: null,
       failedAttempts: 0,

@@ -1,5 +1,6 @@
 import { Image, Text, View } from 'react-native';
 
+import { toneColors } from '../../styles/theme';
 import { styles } from '../../styles/VisitCard.styles';
 import type { VisitCardModel } from '../../utils/visitSections';
 import { SyncBadge } from './SyncBadge';
@@ -21,6 +22,9 @@ export function VisitCard({ visit }: { visit: VisitCardModel }) {
               {visit.note}
             </Text>
           ) : null}
+          <Text style={[styles.location, { color: toneColors[visit.location.tone].fg }]} testID="visit-location">
+            {visit.location.text}
+          </Text>
         </View>
         {visit.photoUri ? (
           <Image source={{ uri: visit.photoUri }} style={styles.photo} accessibilityLabel="Shop photo" />

@@ -1,15 +1,30 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { VisitProof } from '../../../src/core/domain/proof';
 import type { Visit, VisitDraft } from '../../../src/core/domain/visit';
 import { MemoryVisitStore } from '../../../src/core/storage/visitStore';
 import { MAX_RETRY_MS, retryDelayMs } from '../../../src/core/sync/backoff';
 import { FakeVisitApi, type VisitApi } from '../../../src/core/sync/visitApi';
 import { VisitRepository } from '../../../src/core/sync/visitRepository';
 
+// Fake clock starts at 09:00:00Z (see beforeEach); the photo was taken 30s earlier.
+const proof: VisitProof = {
+  photoUri: 'file:///cache/camera-123.jpg',
+  photoTakenAt: '2026-12-19T08:59:30.000Z',
+  location: {
+    latitude: 19.07601,
+    longitude: 72.87765,
+    accuracyM: 12,
+    capturedAt: '2026-12-19T08:59:31.000Z',
+    mocked: false,
+  },
+};
+
 const draft: VisitDraft = {
   shopName: '  Sharma General Store ',
   outcome: 'order_placed',
   note: 'Wants 2 cases next week',
+  proof,
 };
 
 function setup({ store = new MemoryVisitStore(), api }: { store?: MemoryVisitStore; api?: VisitApi } = {}) {
@@ -102,11 +117,48 @@ describe('logging a visit', () => {
       keepPhoto,
     });
 
-    const visit = await repo.logVisit({ ...draft, photoUri: 'file:///cache/camera-123.jpg' });
+    const visit = await repo.logVisit(draft);
 
     expect(keepPhoto).toHaveBeenCalledWith('file:///cache/camera-123.jpg', 'visit-1');
     expect(store.records.get(visit.id)?.photoUri).toBe('file:///docs/visit-photos/visit-1.jpg');
     repo.dispose();
+  });
+});
+
+describe('proof of visit', () => {
+  it('stores where and when the photo was taken with the visit', async () => {
+    const { repo, store } = setup();
+
+    const visit = await repo.logVisit(draft);
+
+    expect(store.records.get(visit.id)).toMatchObject({
+      photoTakenAt: '2026-12-19T08:59:30.000Z',
+      location: { latitude: 19.07601, longitude: 72.87765, accuracyM: 12, mocked: false },
+    });
+    repo.dispose();
+  });
+
+  it('refuses a visit with no photo', async () => {
+    const { repo, store } = setup();
+
+    await expect(repo.logVisit({ ...draft, proof: null })).rejects.toThrow('Take a photo of the shop front');
+    expect(store.records.size).toBe(0);
+  });
+
+  it('refuses fake GPS even if the screen let it through', async () => {
+    const { repo, store } = setup();
+    const faked = { ...proof, location: { ...proof.location, mocked: true } };
+
+    await expect(repo.logVisit({ ...draft, proof: faked })).rejects.toThrow('Fake GPS detected');
+    expect(store.records.size).toBe(0);
+  });
+
+  it('refuses a photo that went stale before the visit was saved', async () => {
+    const { repo, store } = setup();
+    vi.setSystemTime(new Date('2026-12-19T09:10:00Z')); // photo is now 10.5 minutes old
+
+    await expect(repo.logVisit(draft)).rejects.toThrow('more than 10 minutes old');
+    expect(store.records.size).toBe(0);
   });
 });
 

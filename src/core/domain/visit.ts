@@ -1,5 +1,7 @@
 // The one record this app is about. Kept flat so it serialises to JSON as-is.
 
+import type { VisitLocation, VisitProof } from './proof';
+
 export const OUTCOMES = ['order_placed', 'follow_up', 'not_interested', 'shop_closed'] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 
@@ -22,8 +24,12 @@ export type Visit = {
   shopName: string;
   outcome: Outcome;
   note: string;
-  /** file:// URI inside the app's document directory, or null. */
+  /** The shop-front photo, inside the app's own storage. Null only for visits from before photos were required. */
   photoUri: string | null;
+  /** When the photo was taken (ISO). */
+  photoTakenAt: string | null;
+  /** Where the phone was when the photo was taken. */
+  location: VisitLocation | null;
   /** ISO timestamp of when the agent logged the visit. */
   createdAt: string;
 
@@ -37,13 +43,13 @@ export type Visit = {
   nextAttemptAt: string | null;
 };
 
-/** What the agent typed into the form. */
+/** What the agent entered on the form. */
 export type VisitDraft = {
   shopName: string;
   outcome: Outcome | null;
   note: string;
-  /** Temporary URI from the camera; copied somewhere durable on save. */
-  photoUri?: string | null;
+  /** Photo plus location, taken in the app. Required. */
+  proof: VisitProof | null;
 };
 
 /**
@@ -54,8 +60,28 @@ export type SyncStatus = 'synced' | 'syncing' | 'waiting' | 'retrying';
 
 export type VisitView = Visit & { status: SyncStatus };
 
+/** Checks the form fields. The proof's own rules (age, fake GPS) are in proof.ts. */
 export function validateDraft(draft: VisitDraft): string | null {
   if (draft.shopName.trim().length === 0) return 'Enter the shop name.';
   if (draft.outcome === null || !OUTCOMES.includes(draft.outcome)) return 'Pick an outcome.';
+  if (!draft.proof) return 'Take a photo of the shop front. It records where you are, to verify the visit.';
   return null;
+}
+
+/** Fill in fields added after a record was saved, so older visits still load. */
+export function normalizeVisit(stored: Partial<Visit> & Pick<Visit, 'id'>): Visit {
+  return {
+    shopName: '',
+    outcome: 'follow_up',
+    note: '',
+    photoUri: null,
+    photoTakenAt: null,
+    location: null,
+    createdAt: new Date(0).toISOString(),
+    syncedAt: null,
+    failedAttempts: 0,
+    lastError: null,
+    nextAttemptAt: null,
+    ...stored,
+  };
 }

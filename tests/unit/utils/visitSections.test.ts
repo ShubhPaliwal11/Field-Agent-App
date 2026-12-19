@@ -17,6 +17,8 @@ function visit(id: string, createdAt: string, status: VisitView['status'], extra
     outcome: 'order_placed',
     note: '',
     photoUri: null,
+    photoTakenAt: null,
+    location: null,
     createdAt,
     syncedAt: status === 'synced' ? createdAt : null,
     failedAttempts: status === 'retrying' ? 1 : 0,
@@ -28,6 +30,19 @@ function visit(id: string, createdAt: string, status: VisitView['status'], extra
 }
 
 describe('buildVisitSections', () => {
+  it('shows where the photo was taken on the card', () => {
+    const [today] = buildVisitSections(
+      [
+        visit('a', '2026-12-19T09:05:00.000Z', 'synced', {
+          location: { latitude: 19.076, longitude: 72.8777, accuracyM: 8, capturedAt: '2026-12-19T09:05:00.000Z', mocked: false },
+        }),
+      ],
+      NOW,
+      fmt,
+    );
+    expect(today.data[0].location).toEqual({ text: '📍 19.07600, 72.87770 · ±8 m', tone: 'good', hint: null });
+  });
+
   it("shows today's visits in the order given, as ready-to-render cards", () => {
     const sections = buildVisitSections(
       [
@@ -48,6 +63,7 @@ describe('buildVisitSections', () => {
       note: 'Call back Monday',
       photoUri: null,
       whenLabel: 'time(11:30)',
+      location: { text: 'No location recorded', tone: 'neutral', hint: null },
       sync: { label: 'Sending…', tone: 'busy', detail: null },
     });
   });

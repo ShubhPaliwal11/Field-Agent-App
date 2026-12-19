@@ -1,9 +1,20 @@
 import { useRouter } from 'expo-router';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useLogVisitForm } from '../../core/hooks/useLogVisitForm';
 import { placeholderColor, styles } from '../../styles/LogVisitScreen.styles';
+import { colors, toneColors } from '../../styles/theme';
 
 export default function LogVisitScreen() {
   const router = useRouter();
@@ -63,27 +74,36 @@ export default function LogVisitScreen() {
           accessibilityLabel="Note"
         />
 
-        <Text style={styles.label}>
-          Shop front photo <Text style={styles.optional}>(optional)</Text>
-        </Text>
-        {form.photoUri ? (
-          <View style={styles.photoRow}>
-            <Image source={{ uri: form.photoUri }} style={styles.photo} accessibilityLabel="Shop photo preview" />
-            <Pressable onPress={form.removePhoto} style={styles.linkButton} accessibilityRole="button">
-              <Text style={styles.linkText}>Remove</Text>
-            </Pressable>
+        <Text style={styles.label}>Shop front photo</Text>
+        <Text style={styles.photoExplainer}>Taken here, with your location, to verify the visit.</Text>
+        {form.capturing ? (
+          <View style={styles.capturing}>
+            <ActivityIndicator color={colors.primary} />
+            <Text style={styles.capturingText}>Getting your location…</Text>
+          </View>
+        ) : form.photoUri && form.proofLocation ? (
+          <View testID="visit-proof">
+            <View style={styles.photoRow}>
+              <Image source={{ uri: form.photoUri }} style={styles.photo} accessibilityLabel="Shop photo preview" />
+              <Pressable onPress={form.takePhoto} style={styles.linkButton} accessibilityRole="button">
+                <Text style={styles.linkText}>Retake</Text>
+              </Pressable>
+            </View>
+            <Text style={[styles.locationText, { color: toneColors[form.proofLocation.tone].fg }]}>
+              {form.proofLocation.text}
+            </Text>
+            {form.proofLocation.hint ? <Text style={styles.locationHint}>{form.proofLocation.hint}</Text> : null}
           </View>
         ) : (
-          <View style={styles.photoButtons}>
-            <Pressable onPress={form.takePhoto} style={styles.secondaryButton} accessibilityRole="button">
-              <Text style={styles.secondaryText}>Take photo</Text>
-            </Pressable>
-            <Pressable onPress={form.choosePhoto} style={styles.secondaryButton} accessibilityRole="button">
-              <Text style={styles.secondaryText}>From gallery</Text>
-            </Pressable>
-          </View>
+          <Pressable onPress={form.takePhoto} style={styles.secondaryButton} accessibilityRole="button">
+            <Text style={styles.secondaryText}>Take photo</Text>
+          </Pressable>
         )}
-        {form.photoMessage ? <Text style={styles.photoMessage}>{form.photoMessage}</Text> : null}
+        {form.proofMessage ? (
+          <Text style={styles.proofMessage} testID="proof-message">
+            {form.proofMessage}
+          </Text>
+        ) : null}
 
         {form.error ? (
           <Text style={styles.error} accessibilityLiveRegion="assertive" testID="form-error">

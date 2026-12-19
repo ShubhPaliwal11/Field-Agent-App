@@ -1,5 +1,6 @@
 import { OUTCOME_LABELS, type VisitView } from '../core/domain/visit';
 import { formatDayAndTime, formatDayHeading, formatTime, isSameLocalDay } from './dates';
+import { describeLocation, type LocationText } from './location';
 import { describeSyncStatus, type SyncStatusText } from './syncMessages';
 
 /** Everything a visit card shows, already worked out, so the card only renders. */
@@ -10,6 +11,8 @@ export type VisitCardModel = {
   note: string;
   photoUri: string | null;
   whenLabel: string;
+  /** Where the photo was taken, or a note that no location was recorded. */
+  location: LocationText;
   sync: SyncStatusText;
 };
 
@@ -70,6 +73,7 @@ function toCardModel(v: VisitView, now: number, whenLabel: string): VisitCardMod
     note: v.note,
     photoUri: v.photoUri,
     whenLabel,
+    location: describeLocation(v.location),
     sync: describeSyncStatus(v, now),
   };
 }

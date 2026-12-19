@@ -18,6 +18,7 @@ export const styles = StyleSheet.create({
   time: { fontSize: 13, color: colors.muted },
   outcome: { marginTop: 2, fontSize: 14, fontWeight: '600', color: colors.primary },
   note: { marginTop: space.xs, fontSize: 14, color: colors.text, lineHeight: 20 },
+  location: { marginTop: space.xs, fontSize: 12, fontWeight: '600' },
   photo: { width: 64, height: 64, borderRadius: radius.md, marginLeft: space.md, backgroundColor: colors.greyBg },
   footer: { marginTop: space.md },
 });

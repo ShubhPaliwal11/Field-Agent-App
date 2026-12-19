@@ -1,10 +1,24 @@
+import path from 'node:path';
+
 import { expect, test, type Page } from '@playwright/test';
 
 // Each test gets a fresh browser context, so storage starts empty every time.
+// The browser's GPS is fixed at a shop in Mumbai; the camera is answered with a test image.
+const SHOP = { latitude: 19.076, longitude: 72.8777 };
+const SHOP_PHOTO = path.join(__dirname, 'fixtures', 'shop-front.jpg');
+test.use({ geolocation: { ...SHOP, accuracy: 15 }, permissions: ['geolocation'] });
 
 async function openApp(page: Page) {
   await page.goto('/');
   await expect(page.getByTestId('sync-summary')).toBeVisible();
+}
+
+/** Press the photo button and answer the camera with the test image. */
+async function takeShopPhoto(page: Page, button: 'Take photo' | 'Retake' = 'Take photo') {
+  const camera = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: button }).click();
+  await (await camera).setFiles(SHOP_PHOTO);
+  await expect(page.getByTestId('visit-proof')).toBeVisible();
 }
 
 async function logVisit(page: Page, visit: { shop: string; outcome: string; note?: string }) {
@@ -12,6 +26,7 @@ async function logVisit(page: Page, visit: { shop: string; outcome: string; note
   await page.getByLabel('Shop name').fill(visit.shop);
   await page.getByRole('radio', { name: visit.outcome }).click();
   if (visit.note) await page.getByLabel('Note').fill(visit.note);
+  await takeShopPhoto(page);
   await page.getByRole('button', { name: 'Save visit' }).click();
   // Saving returns to the list once the visit is stored.
   await expect(page.getByRole('button', { name: /Log a visit/ })).toBeVisible();
@@ -50,7 +65,7 @@ test.describe('logging visits', () => {
     await expect(page.getByText('No visits logged today yet.')).toBeHidden();
   });
 
-  test('will not save without a shop name and an outcome', async ({ page }) => {
+  test('will not save without a shop name, an outcome and a shop photo', async ({ page }) => {
     await openApp(page);
     await page.getByRole('button', { name: /Log a visit/ }).click();
 
@@ -62,6 +77,10 @@ test.describe('logging visits', () => {
     await expect(page.getByTestId('form-error')).toHaveText('Pick an outcome.');
 
     await page.getByRole('radio', { name: 'Shop closed' }).click();
+    await page.getByRole('button', { name: 'Save visit' }).click();
+    await expect(page.getByTestId('form-error')).toContainText('Take a photo of the shop front');
+
+    await takeShopPhoto(page);
     await page.getByRole('button', { name: 'Save visit' }).click();
     await expect(card(page, 'Gupta Medicals')).toContainText('Shop closed');
   });
@@ -138,5 +157,77 @@ test.describe('restart', () => {
 
     await expect(card(page, 'Kumar Bakery').getByTestId('sync-badge')).toHaveText('✓ Synced');
     await expect(summary(page)).toHaveText('All visits sent.');
+  });
+});
+
+test.describe('proof of visit', () => {
+  test('records where the photo was taken and shows it on the visit', async ({ page }) => {
+    await openApp(page);
+    await page.getByRole('button', { name: /Log a visit/ }).click();
+    await page.getByLabel('Shop name').fill('Joshi Hardware');
+    await page.getByRole('radio', { name: 'Order placed' }).click();
+
+    await takeShopPhoto(page);
+    await expect(page.getByTestId('visit-proof')).toContainText('📍 19.07600, 72.87770 · ±15 m');
+    await expect(page.getByRole('img', { name: 'Shop photo preview' })).toBeVisible();
+    await page.getByRole('button', { name: 'Save visit' }).click();
+
+    const visit = card(page, 'Joshi Hardware');
+    await expect(visit.getByTestId('visit-location')).toHaveText('📍 19.07600, 72.87770 · ±15 m');
+    await expect(visit.getByRole('img', { name: 'Shop photo' })).toBeVisible();
+    await expect(visit.getByTestId('sync-badge')).toHaveText('✓ Synced');
+  });
+
+  test('keeps the photo and location after a restart', async ({ page }) => {
+    await openApp(page);
+    await logVisit(page, { shop: 'Iyer Textiles', outcome: 'Follow-up needed' });
+
+    await page.reload();
+
+    const visit = card(page, 'Iyer Textiles');
+    await expect(visit.getByTestId('visit-location')).toHaveText('📍 19.07600, 72.87770 · ±15 m');
+    await expect(visit.getByRole('img', { name: 'Shop photo' })).toBeVisible();
+  });
+
+  test('flags a weak GPS fix but still lets the visit be saved', async ({ page, context }) => {
+    await context.setGeolocation({ ...SHOP, accuracy: 450 });
+    await openApp(page);
+    await page.getByRole('button', { name: /Log a visit/ }).click();
+    await page.getByLabel('Shop name').fill('Basement Electricals');
+    await page.getByRole('radio', { name: 'Not interested' }).click();
+
+    await takeShopPhoto(page);
+    await expect(page.getByTestId('visit-proof')).toContainText('±450 m · low accuracy');
+    await expect(page.getByTestId('visit-proof')).toContainText('Step outside and retake');
+
+    // A retake with a better fix replaces the first one.
+    await context.setGeolocation({ ...SHOP, accuracy: 20 });
+    await takeShopPhoto(page, 'Retake');
+    await expect(page.getByTestId('visit-proof')).toContainText('±20 m');
+    await expect(page.getByTestId('visit-proof')).not.toContainText('low accuracy');
+
+    await page.getByRole('button', { name: 'Save visit' }).click();
+    await expect(card(page, 'Basement Electricals').getByTestId('visit-location')).toHaveText(
+      '📍 19.07600, 72.87770 · ±20 m',
+    );
+  });
+
+  test.describe('without location access', () => {
+    test.use({ permissions: [] });
+
+    test('explains why, and does not open the camera', async ({ page }) => {
+      let cameraOpened = false;
+      page.on('filechooser', () => {
+        cameraOpened = true;
+      });
+      await openApp(page);
+      await page.getByRole('button', { name: /Log a visit/ }).click();
+
+      await page.getByRole('button', { name: 'Take photo' }).click();
+
+      await expect(page.getByTestId('proof-message')).toContainText('Location access is needed to verify the visit');
+      expect(cameraOpened).toBe(false);
+      await expect(page.getByTestId('visit-proof')).toBeHidden();
+    });
   });
 });

@@ -1,4 +1,4 @@
-import type { Visit } from '../domain/visit';
+import { normalizeVisit, type Visit } from '../domain/visit';
 
 /**
  * Where visits live on the phone. The sync engine only knows this interface,
@@ -36,7 +36,7 @@ export class AsyncStorageVisitStore implements VisitStore {
     for (const [key, raw] of entries) {
       if (raw === null) continue;
       try {
-        visits.push(JSON.parse(raw) as Visit);
+        visits.push(normalizeVisit(JSON.parse(raw)));
       } catch {
         // Leave the bad entry in storage so nothing is destroyed; just skip it.
         this.log(`Skipping unreadable visit record ${key}`);

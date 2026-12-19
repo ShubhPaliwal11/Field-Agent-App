@@ -24,6 +24,8 @@ function visit(id: string, overrides: Partial<Visit> = {}): Visit {
     outcome: 'follow_up',
     note: '',
     photoUri: null,
+    photoTakenAt: null,
+    location: null,
     createdAt: '2026-12-19T09:00:00.000Z',
     syncedAt: null,
     failedAttempts: 0,
@@ -81,4 +83,13 @@ it('skips an unreadable record without deleting it, and ignores other keys', asy
   expect(loaded.map((v) => v.id)).toEqual(['good']);
   expect(warnings).toEqual(['Skipping unreadable visit record visit:broken']);
   expect(storage.data.get('visit:broken')).toBe('{not json'); // still there for recovery
+});
+
+it('loads a record saved by an older version of the app, filling in the new fields', async () => {
+  const { photoTakenAt: _a, location: _b, ...oldShape } = visit('legacy');
+  await storage.setItem('visit:legacy', JSON.stringify(oldShape));
+
+  const [loaded] = await new AsyncStorageVisitStore(storage).loadAll();
+
+  expect(loaded).toMatchObject({ id: 'legacy', photoTakenAt: null, location: null });
 });
