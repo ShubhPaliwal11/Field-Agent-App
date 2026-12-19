@@ -1,8 +1,10 @@
-import type { Visit, VisitDraft } from '../src/domain/visit';
-import { MemoryVisitStore } from '../src/storage/visitStore';
-import { MAX_RETRY_MS, retryDelayMs } from '../src/sync/backoff';
-import { FakeVisitApi, type VisitApi } from '../src/sync/visitApi';
-import { VisitRepository } from '../src/sync/visitRepository';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { Visit, VisitDraft } from '../../../src/core/domain/visit';
+import { MemoryVisitStore } from '../../../src/core/storage/visitStore';
+import { MAX_RETRY_MS, retryDelayMs } from '../../../src/core/sync/backoff';
+import { FakeVisitApi, type VisitApi } from '../../../src/core/sync/visitApi';
+import { VisitRepository } from '../../../src/core/sync/visitRepository';
 
 const draft: VisitDraft = {
   shopName: '  Sharma General Store ',
@@ -37,11 +39,14 @@ function setup({ store = new MemoryVisitStore(), api }: { store?: MemoryVisitSto
 }
 
 beforeEach(() => {
-  jest.useFakeTimers({ now: new Date('2026-12-19T09:00:00Z') });
+  vi.useFakeTimers({
+    now: new Date('2026-12-19T09:00:00Z'),
+    toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
+  });
 });
 
 afterEach(() => {
-  jest.useRealTimers();
+  vi.useRealTimers();
 });
 
 describe('logging a visit', () => {
@@ -89,7 +94,7 @@ describe('logging a visit', () => {
   it('keeps the photo somewhere durable before saving the visit', async () => {
     const store = new MemoryVisitStore();
     let n = 0;
-    const keepPhoto = jest.fn(async (_temp: string, id: string) => `file:///docs/visit-photos/${id}.jpg`);
+    const keepPhoto = vi.fn(async (_temp: string, id: string) => `file:///docs/visit-photos/${id}.jpg`);
     const repo = new VisitRepository({
       store,
       api: { pushVisit: async () => {} },
@@ -117,14 +122,14 @@ describe('sync and retry', () => {
     expect(store.records.get(visit.id)?.failedAttempts).toBe(1); // the failure is persisted too
 
     // First retry is 5s later; nothing happens before then.
-    await jest.advanceTimersByTimeAsync(4_999);
+    await vi.advanceTimersByTimeAsync(4_999);
     expect(repo.getSnapshot()[0].failedAttempts).toBe(1);
-    await jest.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
     expect(repo.getSnapshot()[0].failedAttempts).toBe(2);
 
     // Signal comes back; the next scheduled retry (10s) succeeds.
     setOnline(true);
-    await jest.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(10_000);
 
     expect(repo.getSnapshot()[0].status).toBe('synced');
     expect(store.records.get(visit.id)?.syncedAt).not.toBeNull();

@@ -39,3 +39,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# test output
+test-results/
+playwright-report/
+blob-report/

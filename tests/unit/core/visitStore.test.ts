@@ -1,10 +1,21 @@
-import AsyncStorageMock from '@react-native-async-storage/async-storage/jest/async-storage-mock';
+import { beforeEach, expect, it } from 'vitest';
 
-import type { Visit } from '../src/domain/visit';
-import { AsyncStorageVisitStore, type KeyValueStorage } from '../src/storage/visitStore';
+import type { Visit } from '../../../src/core/domain/visit';
+import { AsyncStorageVisitStore, type KeyValueStorage } from '../../../src/core/storage/visitStore';
 
-// The official in-memory AsyncStorage mock, shared across store instances like real storage.
-const storage = AsyncStorageMock as unknown as KeyValueStorage & { clear(): Promise<void> };
+/** Stands in for AsyncStorage: the three calls the store uses, over a Map that outlives store instances. */
+class FakeKeyValueStorage implements KeyValueStorage {
+  readonly data = new Map<string, string>();
+  async getAllKeys() {
+    return [...this.data.keys()];
+  }
+  async multiGet(keys: readonly string[]) {
+    return keys.map((k) => [k, this.data.get(k) ?? null] as const);
+  }
+  async setItem(key: string, value: string) {
+    this.data.set(key, value);
+  }
+}
 
 function visit(id: string, overrides: Partial<Visit> = {}): Visit {
   return {
@@ -22,8 +33,10 @@ function visit(id: string, overrides: Partial<Visit> = {}): Visit {
   };
 }
 
-beforeEach(async () => {
-  await storage.clear();
+let storage: FakeKeyValueStorage;
+
+beforeEach(() => {
+  storage = new FakeKeyValueStorage();
 });
 
 it('reads back what a previous instance saved (as after an app restart)', async () => {
@@ -36,6 +49,14 @@ it('reads back what a previous instance saved (as after an app restart)', async 
 
   expect(loaded.map((v) => v.id).sort()).toEqual(['a', 'b']);
   expect(loaded.find((v) => v.id === 'b')).toMatchObject({ failedAttempts: 3, lastError: 'No signal' });
+});
+
+it('keeps each visit under its own key, so saving one never rewrites another', async () => {
+  const store = new AsyncStorageVisitStore(storage);
+  await store.save(visit('a'));
+  await store.save(visit('b'));
+
+  expect([...storage.data.keys()].sort()).toEqual(['visit:a', 'visit:b']);
 });
 
 it('replaces a visit when it is saved again', async () => {
@@ -59,6 +80,5 @@ it('skips an unreadable record without deleting it, and ignores other keys', asy
 
   expect(loaded.map((v) => v.id)).toEqual(['good']);
   expect(warnings).toEqual(['Skipping unreadable visit record visit:broken']);
-  const raw = await storage.multiGet(['visit:broken']);
-  expect(raw[0][1]).toBe('{not json'); // still there for recovery
+  expect(storage.data.get('visit:broken')).toBe('{not json'); // still there for recovery
 });
