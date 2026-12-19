@@ -1,11 +1,32 @@
 {
   "name": "field-visits",
   "version": "1.0.0",
+  "private": true,
   "main": "expo-router/entry",
+  "engines": {
+    "node": "^22.13.0 || ^24.3.0 || >=26.0.0"
+  },
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "dev": "node scripts/dev.mjs",
+    "doctor": "node scripts/doctor.mjs",
+    "check": "concurrently --group --names lint,types,unit --prefix-colors magenta,blue,green \"npm:lint\" \"npm:typecheck\" \"npm:test\"",
+    "verify": "npm run check && npm run test:e2e",
+    "lint": "eslint --cache --cache-location .expo/eslintcache src tests scripts",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/vitest.mjs run",
+    "test:watch": "node scripts/vitest.mjs",
+    "pretest:e2e": "playwright install chromium",
+    "test:e2e": "playwright test"
+  },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.19",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/netinfo": "12.0.1",
+    "eslint-config-expo": "~58.0.4",
     "expo": "~58.1.4",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
@@ -26,18 +47,9 @@
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "~19.3.0",
+    "concurrently": "^10.1.0",
+    "eslint": "^9.39.5",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
-  },
-  "scripts": {
-    "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web",
-    "test": "node scripts/vitest.mjs run",
-    "test:watch": "node scripts/vitest.mjs",
-    "test:e2e": "playwright test",
-    "typecheck": "tsc --noEmit"
-  },
-  "private": true
+  }
 }

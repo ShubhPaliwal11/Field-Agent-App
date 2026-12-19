@@ -119,7 +119,7 @@ export default function LogVisitScreen() {
         >
           <Text style={styles.primaryText}>{form.saving ? 'Saving…' : 'Save visit'}</Text>
         </Pressable>
-        <Text style={styles.hint}>Saved on this phone straight away. It sends to the office when there's signal.</Text>
+        <Text style={styles.hint}>Saved on this phone straight away. It sends to the office when there’s signal.</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );

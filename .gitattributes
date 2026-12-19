@@ -1,0 +1,4 @@
+# LF everywhere, so Windows and macOS/Linux clones don't fight over line endings.
+* text=auto eol=lf
+*.jpg binary
+*.png binary

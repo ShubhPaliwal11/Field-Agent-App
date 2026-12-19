@@ -1,0 +1,8 @@
+{
+  "recommendations": [
+    "expo.vscode-expo-tools",
+    "dbaeumer.vscode-eslint",
+    "ms-playwright.playwright",
+    "editorconfig.editorconfig"
+  ]
+}

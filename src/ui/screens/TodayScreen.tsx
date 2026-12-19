@@ -25,7 +25,7 @@ export default function TodayScreen() {
   if (screen.loadState === 'failed') {
     return (
       <View style={styles.centered}>
-        <Text style={styles.errorTitle}>Couldn't read the visits saved on this phone.</Text>
+        <Text style={styles.errorTitle}>Couldn’t read the visits saved on this phone.</Text>
         <Text style={styles.errorBody}>They have not been deleted. Try again, or restart the app.</Text>
         <Pressable style={styles.secondaryButton} onPress={screen.retryLoad} accessibilityRole="button">
           <Text style={styles.secondaryButtonText}>Try again</Text>
