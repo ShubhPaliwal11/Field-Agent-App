@@ -2,11 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { randomUUID } from 'expo-crypto';
 import { AppState } from 'react-native';
 
-import { NetworkStatus } from './device/networkStatus';
-import { keepPhoto } from './device/photos';
-import { AsyncStorageVisitStore } from './storage/visitStore';
-import { FakeVisitApi } from './sync/visitApi';
-import { VisitRepository } from './sync/visitRepository';
+import { NetworkStatus } from '../device/networkStatus';
+import { keepPhoto } from '../device/photos';
+import { AsyncStorageVisitStore } from '../storage/visitStore';
+import { FakeVisitApi } from '../sync/visitApi';
+import { VisitRepository } from '../sync/visitRepository';
+import { fakeServerConfig } from './config';
 
 /** Everything the screens need, wired together once. */
 export type AppServices = {
@@ -32,7 +33,7 @@ function createAppServices(): AppServices {
   const network = new NetworkStatus();
   const repository = new VisitRepository({
     store: new AsyncStorageVisitStore(AsyncStorage),
-    api: new FakeVisitApi({ isOnline: network.isOnline }),
+    api: new FakeVisitApi({ isOnline: network.isOnline, ...fakeServerConfig }),
     newId: randomUUID,
     keepPhoto,
   });

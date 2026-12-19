@@ -1,5 +1,7 @@
 import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
 
+import { watchBrowserConnectivity } from './connectivityEvents';
+
 /**
  * Real connectivity from NetInfo, combined with a "simulate no signal"
  * switch so the failure path can be shown on an emulator that is always online.
@@ -8,15 +10,19 @@ export class NetworkStatus {
   private deviceOnline = true;
   private simulatedOffline = false;
   private readonly listeners = new Set<() => void>();
-  private unsubscribe: (() => void) | null = null;
+  private stopWatching: (() => void)[] = [];
 
   start(): void {
-    this.unsubscribe = NetInfo.addEventListener((state) => this.setDeviceOnline(isOnline(state)));
+    const update = (state: NetInfoState) => this.setDeviceOnline(isOnline(state));
+    this.stopWatching = [
+      NetInfo.addEventListener(update),
+      watchBrowserConnectivity(() => void NetInfo.refresh().then(update)),
+    ];
   }
 
   stop(): void {
-    this.unsubscribe?.();
-    this.unsubscribe = null;
+    for (const stop of this.stopWatching) stop();
+    this.stopWatching = [];
   }
 
   isOnline = (): boolean => this.deviceOnline && !this.simulatedOffline;

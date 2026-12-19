@@ -10,10 +10,3 @@ export function useNow(intervalMs: number): number {
   }, [intervalMs]);
   return now;
 }
-
-export function formatWait(ms: number): string {
-  if (ms <= 1_000) return 'any moment';
-  const seconds = Math.ceil(ms / 1_000);
-  if (seconds < 60) return `in ${seconds}s`;
-  return `in ${Math.ceil(seconds / 60)} min`;
-}

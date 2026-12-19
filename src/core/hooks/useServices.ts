@@ -1,13 +1,8 @@
-import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react';
+import { useContext, useSyncExternalStore } from 'react';
 
-import type { AppServices } from '../appServices';
 import type { VisitView } from '../domain/visit';
-
-const ServicesContext = createContext<AppServices | null>(null);
-
-export function ServicesProvider({ services, children }: { services: AppServices; children: ReactNode }) {
-  return <ServicesContext.Provider value={services}>{children}</ServicesContext.Provider>;
-}
+import type { AppServices } from '../services/appServices';
+import { ServicesContext } from '../services/servicesContext';
 
 export function useServices(): AppServices {
   const services = useContext(ServicesContext);

@@ -1,0 +1,70 @@
+import { StyleSheet } from 'react-native';
+
+import { colors, radius, space } from './theme';
+
+export const placeholderColor = colors.placeholder;
+
+export const styles = StyleSheet.create({
+  flex: { flex: 1, backgroundColor: colors.bg },
+  form: { padding: space.lg },
+  label: { fontSize: 15, fontWeight: '700', color: colors.text, marginTop: space.lg, marginBottom: space.sm },
+  optional: { fontWeight: '400', color: colors.muted },
+  input: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.md,
+    fontSize: 16,
+    color: colors.text,
+  },
+  noteInput: { minHeight: 96 },
+  outcomes: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  outcome: {
+    paddingHorizontal: space.md,
+    paddingVertical: space.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
+  outcomeSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  outcomeText: { fontSize: 15, fontWeight: '600', color: colors.text },
+  outcomeTextSelected: { color: colors.primaryText },
+  photoButtons: { flexDirection: 'row', gap: space.sm },
+  photoRow: { flexDirection: 'row', alignItems: 'center' },
+  photo: { width: 120, height: 120, borderRadius: radius.md, backgroundColor: colors.greyBg },
+  photoMessage: { marginTop: space.sm, fontSize: 13, color: colors.amber },
+  secondaryButton: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: radius.md,
+    paddingVertical: space.md,
+    alignItems: 'center',
+    backgroundColor: colors.card,
+  },
+  secondaryText: { color: colors.primary, fontSize: 15, fontWeight: '600' },
+  linkButton: { marginLeft: space.lg, padding: space.sm },
+  linkText: { color: colors.red, fontSize: 15, fontWeight: '600' },
+  error: {
+    marginTop: space.lg,
+    padding: space.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.redBg,
+    color: colors.red,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  primaryButton: {
+    marginTop: space.xl,
+    backgroundColor: colors.primary,
+    borderRadius: radius.md,
+    paddingVertical: 16,
+    alignItems: 'center',
+  },
+  primaryText: { color: colors.primaryText, fontSize: 17, fontWeight: '700' },
+  pressed: { opacity: 0.7 },
+  hint: { marginTop: space.sm, fontSize: 13, color: colors.muted, textAlign: 'center' },
+});

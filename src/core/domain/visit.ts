@@ -10,6 +10,12 @@ export const OUTCOME_LABELS: Record<Outcome, string> = {
   shop_closed: 'Shop closed',
 };
 
+/** The choices on the form, in display order. */
+export const OUTCOME_OPTIONS: readonly { value: Outcome; label: string }[] = OUTCOMES.map((value) => ({
+  value,
+  label: OUTCOME_LABELS[value],
+}));
+
 export type Visit = {
   /** Generated on the phone. Also the idempotency key the server dedupes on. */
   id: string;
@@ -52,10 +58,4 @@ export function validateDraft(draft: VisitDraft): string | null {
   if (draft.shopName.trim().length === 0) return 'Enter the shop name.';
   if (draft.outcome === null || !OUTCOMES.includes(draft.outcome)) return 'Pick an outcome.';
   return null;
-}
-
-export function isSameLocalDay(a: Date, b: Date): boolean {
-  return (
-    a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
-  );
 }
